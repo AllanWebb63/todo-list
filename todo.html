@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+<title>To Do List</title>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --bg-elev: #ffffff;
+    --text: #1f2937;
+    --text-muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #4f46e5;
+    --accent-contrast: #ffffff;
+    --danger: #ef4444;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-hover: 0 4px 12px rgba(0,0,0,0.10);
+    --radius: 10px;
+    --pri-low: #16a34a;
+    --pri-med: #d97706;
+    --pri-high: #dc2626;
+    --done-bg: #f9fafb;
+  }
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --bg-elev: #1e293b;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --border: #334155;
+    --accent: #818cf8;
+    --accent-contrast: #0f172a;
+    --danger: #f87171;
+    --shadow: 0 1px 3px rgba(0,0,0,0.4);
+    --shadow-hover: 0 4px 12px rgba(0,0,0,0.5);
+    --done-bg: #172033;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition: background .2s, color .2s;
+  }
+  .app {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px 20px 64px;
+  }
+  header.top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  header.top h1 {
+    margin: 0;
+    font-size: 1.7rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .icon-btn {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .15s, transform .1s, box-shadow .15s;
+    box-shadow: var(--shadow);
+  }
+  .icon-btn:hover { background: var(--bg); box-shadow: var(--shadow-hover); }
+  .icon-btn:active { transform: scale(0.95); }
+
+  .add-section {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .add-section input {
+    flex: 1;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text);
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .add-section input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .btn {
+    background: var(--accent);
+    color: var(--accent-contrast);
+    border: none;
+    padding: 11px 18px;
+    border-radius: var(--radius);
+    font-size: 0.92rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: filter .15s, transform .1s;
+    white-space: nowrap;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(0.97); }
+
+  /* Section card */
+  .section {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 16px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chevron {
+    transition: transform .2s;
+    color: var(--text-muted);
+    font-size: .8rem;
+    flex-shrink: 0;
+  }
+  .section.collapsed .chevron { transform: rotate(-90deg); }
+  .section-title {
+    flex: 1;
+    font-weight: 600;
+    font-size: 1.05rem;
+    word-break: break-word;
+  }
+  .count-badge {
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 2px 9px;
+    border-radius: 999px;
+  }
+  .section-head .icon-btn {
+    width: 32px; height: 32px; font-size: .9rem;
+  }
+  .section-body {
+    padding: 0 16px 12px;
+    border-top: 1px solid var(--border);
+    display: block;
+  }
+  .section.collapsed .section-body { display: none; }
+
+  /* Task row */
+  .task {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .task:last-of-type { border-bottom: none; }
+  .task input[type="checkbox"] {
+    width: 18px; height: 18px;
+    margin-top: 3px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .task-main { flex: 1; min-width: 0; }
+  .task-row1 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .task-title {
+    font-size: 0.95rem;
+    cursor: text;
+    word-break: break-word;
+    border-radius: 4px;
+    padding: 1px 3px;
+    margin: -1px -3px;
+  }
+  .task-title:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .task.done .task-title {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+  .priority {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    padding: 1px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+    border: none;
+    color: #fff;
+  }
+  .priority.low { background: var(--pri-low); }
+  .priority.med { background: var(--pri-med); }
+  .priority.high { background: var(--pri-high); }
+  .due-chip {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    background: color-mix(in srgb, var(--text-muted) 12%, transparent);
+    padding: 1px 8px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .due-chip.overdue { color: #fff; background: var(--danger); }
+  .created-chip {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .notes {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: 6px;
+    padding: 6px 8px;
+    background: var(--done-bg);
+    border-radius: 6px;
+    cursor: text;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 1.2em;
+  }
+  .notes.hidden { display: none; }
+  .notes-toggle {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.8rem;
+    padding: 1px 4px;
+    line-height: 1;
+    border-radius: 4px;
+    flex-shrink: 0;
+    transition: color .15s, background .15s;
+  }
+  .notes-toggle:hover { color: var(--text); background: color-mix(in srgb, var(--text-muted) 12%, transparent); }
+  .task .delete {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 4px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    transition: color .15s, background .15s;
+  }
+  .task .delete:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
+
+  /* Editable inputs */
+  .edit-input, .edit-area {
+    width: 100%;
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--accent);
+    border-radius: 5px;
+    padding: 3px 6px;
+  }
+  .edit-area { resize: vertical; min-height: 40px; }
+
+  .add-task-row {
+    display: flex;
+    gap: 8px;
+    padding: 12px 4px 4px;
+  }
+  .add-task-row input {
+    flex: 1;
+    padding: 8px 11px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    border-radius: 8px;
+    font-size: 0.9rem;
+  }
+  .add-task-row input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .add-task-row .btn { padding: 8px 14px; }
+
+  .empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 48px 20px;
+    font-size: 0.95rem;
+  }
+  .empty p { margin: 6px 0; }
+
+  /* hidden native controls used for picking */
+  input[type="date"] {
+    font: inherit;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 3px 6px;
+  }
+
+  /* Header toolbar */
+  .toolbar { display: flex; align-items: center; gap: 8px; }
+  .toolbar .icon-btn { width: 38px; height: 38px; font-size: 1rem; }
+  .lang-btn { font-size: 0.78rem; font-weight: 700; letter-spacing: .02em; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: var(--bg);
+    padding: 10px 18px; border-radius: 8px;
+    font-size: 0.88rem; font-weight: 500;
+    box-shadow: var(--shadow-hover);
+    opacity: 0; pointer-events: none;
+    transition: opacity .2s, transform .2s;
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <h1 data-i18n="appTitle">📋 To Do List</h1>
+      <div class="toolbar">
+        <button class="icon-btn" id="exportBtn" data-i18n-title="exportTitle" data-i18n-aria="exportLabel" title="Download a backup .json file of all tasks" aria-label="Export data"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v12m0 0 5-5m-5 5-5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="icon-btn" id="importBtn" data-i18n-title="importTitle" data-i18n-aria="importLabel" title="Restore tasks from a .json backup file" aria-label="Import data"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 21V9m0 0 5 5m-5-5-5 5M5 3h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden>
+        <button class="icon-btn lang-btn" id="langToggle" data-i18n-title="langToggleTitle" title="Switch language" aria-label="Switch language">EN</button>
+        <button class="icon-btn" id="themeToggle" data-i18n-title="themeToggleTitle" data-i18n-aria="themeToggleTitle" title="Toggle theme" aria-label="Toggle theme">🌙</button>
+      </div>
+    </header>
+
+    <div class="add-section">
+      <input id="newSection" type="text" data-i18n-placeholder="addSectionPlaceholder" placeholder="New section name (e.g. Work, Home, Shopping)..." maxlength="80">
+      <button class="btn" id="addSectionBtn" data-i18n="addSectionBtn">+ Section</button>
+    </div>
+
+    <div id="sections"></div>
+
+    <div class="empty" id="emptyState">
+      <p data-i18n="emptyNoSections1">No sections yet.</p>
+      <p data-i18n="emptyNoSections2">Add your first section above to get started.</p>
+    </div>
+  </div>
+
+<script>
+"use strict";
+(function () {
+  const STORAGE_KEY = "todo.state.v1";
+
+  // ---------- i18n ----------
+  // Languages: en (default), pt-BR (Brazilian Portuguese).
+  // Priority labels (low/med/high) are intentionally NOT translated.
+  const I18N = {
+    "en": {
+      docTitle: "To Do List",
+      appTitle: "📋 To Do List",
+      addSectionPlaceholder: "New section name (e.g. Work, Home, Shopping)...",
+      addSectionBtn: "+ Section",
+      addTaskPlaceholder: "Add a task and press Enter...",
+      addTaskBtn: "+ Task",
+      emptyNoSections1: "No sections yet.",
+      emptyNoSections2: "Add your first section above to get started.",
+      emptyNoTasks: "No tasks yet. Add one below.",
+      addNotePlaceholder: "+ Add note",
+      createdLabel: "Created: ",
+      dueLabel: "Due: ",
+      duePlaceholder: "+ due date",
+      langName: "EN",
+      themeToggleTitle: "Toggle theme",
+      langToggleTitle: "Switch language",
+      exportTitle: "Download a backup .json file of all tasks",
+      exportLabel: "Export data",
+      importTitle: "Restore tasks from a .json backup file",
+      importLabel: "Import data",
+      deleteSectionTitle: "Delete section",
+      deleteTaskTitle: "Delete task",
+      clickDueDate: "Click to set due date",
+      cyclePriority: "Click to cycle priority",
+      createdWhen: "When this task was created",
+      showNotes: "Show notes",
+      hideNotes: "Hide notes",
+      toastExported: "Backup downloaded",
+      toastImportInvalid: "Import failed: not a valid backup file",
+      toastImportUnreadable: "Import failed: could not read file",
+      confirmDeleteSection: function (title) { return 'Delete section "' + title + '" and all its tasks?'; },
+      confirmDeleteTask: "Delete this task?",
+      // Pluralization-aware import-success toast
+      toastImported: function (n) { return "Backup restored (" + n + " section" + (n === 1 ? "" : "s") + ")"; }
+    },
+    "pt-BR": {
+      docTitle: "Lista de Tarefas",
+      appTitle: "📋 Lista de Tarefas",
+      addSectionPlaceholder: "Nome da nova seção (ex.: Trabalho, Casa, Compras)...",
+      addSectionBtn: "+ Seção",
+      addTaskPlaceholder: "Adicione uma tarefa e pressione Enter...",
+      addTaskBtn: "+ Tarefa",
+      emptyNoSections1: "Nenhuma seção ainda.",
+      emptyNoSections2: "Adicione sua primeira seção acima para começar.",
+      emptyNoTasks: "Nenhuma tarefa ainda. Adicione uma abaixo.",
+      addNotePlaceholder: "+ Adicionar nota",
+      createdLabel: "Criado: ",
+      dueLabel: "Vencimento: ",
+      duePlaceholder: "+ data de vencimento",
+      langName: "PT",
+      themeToggleTitle: "Alternar tema",
+      langToggleTitle: "Trocar idioma",
+      exportTitle: "Baixar um arquivo de backup .json de todas as tarefas",
+      exportLabel: "Exportar dados",
+      importTitle: "Restaurar tarefas de um arquivo de backup .json",
+      importLabel: "Importar dados",
+      deleteSectionTitle: "Excluir seção",
+      deleteTaskTitle: "Excluir tarefa",
+      clickDueDate: "Clique para definir a data de vencimento",
+      cyclePriority: "Clique para alternar a prioridade",
+      createdWhen: "Quando esta tarefa foi criada",
+      showNotes: "Mostrar notas",
+      hideNotes: "Ocultar notas",
+      toastExported: "Backup baixado",
+      toastImportInvalid: "Falha na importação: arquivo de backup inválido",
+      toastImportUnreadable: "Falha na importação: não foi possível ler o arquivo",
+      confirmDeleteSection: function (title) { return 'Excluir a seção "' + title + '" e todas as suas tarefas?'; },
+      confirmDeleteTask: "Excluir esta tarefa?",
+      toastImported: function (n) { return "Backup restaurado (" + n + (n === 1 ? " seção" : " seções") + ")"; }
+    }
+  };
+  const LANGS = ["en", "pt-BR"];
+  function t(key) {
+    const dict = I18N[state.lang] || I18N["en"];
+    const val = dict[key];
+    return val == null ? (I18N["en"][key] || key) : val;
+  }
+  function localeTag() {
+    // Map UI language to a BCP-47 locale for date formatting.
+    return state.lang === "pt-BR" ? "pt-BR" : undefined;
+  }
+
+  // ---------- State ----------
+  let state = { theme: "light", lang: "en", sections: [] };
+
+  function uid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return "id-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 9);
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.sections)) {
+          state = {
+            theme: parsed.theme === "dark" ? "dark" : "light",
+            lang: LANGS.indexOf(parsed.lang) >= 0 ? parsed.lang : "en",
+            sections: parsed.sections
+          };
+        }
+      }
+    } catch (e) { console.warn("Failed to load state", e); }
+  }
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch (e) { console.warn("Failed to save state", e); }
+  }
+
+  // ---------- Toast ----------
+  let toastTimer = null;
+  // Inject/update the dynamic CSS rule for the empty-notes placeholder, since
+  // CSS `content` can't read JS state. Scoped via a generated <style id="i18n-style">.
+  function updateNotesPlaceholder() {
+    let st = document.getElementById("i18n-style");
+    if (!st) {
+      st = document.createElement("style");
+      st.id = "i18n-style";
+      document.head.appendChild(st);
+    }
+    // Escape backslash and quote for safe CSS embedding.
+    const txt = t("addNotePlaceholder").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+    st.textContent = '.notes:empty::before { content: "' + txt + '"; opacity: .6; }';
+  }
+  function toast(msg) {
+    let el = document.getElementById("toast");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "toast"; el.className = "toast";
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  // ---------- Export / Import ----------
+  function exportData() {
+    const data = JSON.stringify(state, null, 2);
+    const blob = new Blob([data], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    const stamp = new Date().toISOString().slice(0, 10); // YYYY-MM-DD
+    a.download = "todo-backup-" + stamp + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast(t("toastExported"));
+  }
+
+  function importData(file) {
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed || !Array.isArray(parsed.sections)) {
+          throw new Error("missing sections array");
+        }
+        // Replace current state with the imported one. Preserve the current language
+        // (the UI language is a preference, not task data); honor the file's theme if present.
+        state = {
+          theme: parsed.theme === "dark" ? "dark" : "light",
+          lang: state.lang,
+          sections: parsed.sections
+        };
+        save(); applyLang(); render();
+        toast(t("toastImported")(state.sections.length));
+      } catch (e) {
+        console.warn("Import failed", e);
+        toast(t("toastImportInvalid"));
+      }
+    };
+    reader.onerror = () => toast(t("toastImportUnreadable"));
+    reader.readAsText(file);
+  }
+
+  // ---------- Theme ----------
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", state.theme);
+    const themeBtn = document.getElementById("themeToggle");
+    if (themeBtn) themeBtn.textContent = state.theme === "dark" ? "☀️" : "🌙";
+  }
+  function toggleTheme() {
+    state.theme = state.theme === "dark" ? "light" : "dark";
+    applyTheme(); save();
+  }
+
+  // ---------- Language ----------
+  // Apply the current language to the DOM: <html lang>, document title, and every
+  // element with data-i18n (text), data-i18n-placeholder, data-i18n-title, data-i18n-aria.
+  function applyLang() {
+    document.documentElement.setAttribute("lang", state.lang);
+    document.title = t("docTitle");
+    const set = (el, attr, key) => { if (el) el.setAttribute(attr, t(key)); };
+    document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.getAttribute("data-i18n")); });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(el => { el.setAttribute("placeholder", t(el.getAttribute("data-i18n-placeholder"))); });
+    document.querySelectorAll("[data-i18n-title]").forEach(el => { set(el, "title", el.getAttribute("data-i18n-title")); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(el => { set(el, "aria-label", t(el.getAttribute("data-i18n-aria"))); });
+    // Update the notes placeholder CSS rule and the language toggle button label.
+    updateNotesPlaceholder();
+    const langBtn = document.getElementById("langToggle");
+    if (langBtn) langBtn.textContent = t("langName");
+  }
+  function toggleLang() {
+    const idx = LANGS.indexOf(state.lang);
+    state.lang = LANGS[(idx + 1) % LANGS.length];
+    applyLang(); save(); render();
+  }
+
+  // ---------- Helpers ----------
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function fmtDate(ts) {
+    if (!ts) return "";
+    try {
+      const d = new Date(ts);
+      return d.toLocaleString(localeTag(), { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    } catch (e) { return ""; }
+  }
+  function fmtDue(iso) {
+    if (!iso) return "";
+    try {
+      const d = new Date(iso + "T00:00:00");
+      return d.toLocaleDateString(localeTag(), { month: "short", day: "numeric", year: "numeric" });
+    } catch (e) { return iso; }
+  }
+  function isOverdue(iso) {
+    if (!iso) return false;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const d = new Date(iso + "T00:00:00");
+    return d < today;
+  }
+  function findSection(secId) { return state.sections.find(s => s.id === secId); }
+  function findTask(secId, taskId) {
+    const s = findSection(secId);
+    return s ? s.tasks.find(t => t.id === taskId) : null;
+  }
+
+  // ---------- Section ops ----------
+  function addSection(title) {
+    title = (title || "").trim();
+    if (!title) return;
+    state.sections.push({ id: uid(), title: title, collapsed: false, tasks: [] });
+    save(); render();
+  }
+  function renameSection(secId, title) {
+    const s = findSection(secId);
+    if (!s) return;
+    title = (title || "").trim();
+    if (title) { s.title = title; save(); }
+    render();
+  }
+  function deleteSection(secId) {
+    const s = findSection(secId);
+    if (!s) return;
+    if (!confirm(t("confirmDeleteSection")(s.title))) return;
+    state.sections = state.sections.filter(x => x.id !== secId);
+    save(); render();
+  }
+  function toggleCollapse(secId) {
+    const s = findSection(secId);
+    if (!s) return;
+    s.collapsed = !s.collapsed;
+    save(); render();
+  }
+
+  // ---------- Task ops ----------
+  function addTask(secId, title) {
+    const s = findSection(secId);
+    if (!s) return;
+    title = (title || "").trim();
+    if (!title) return;
+    s.tasks.push({
+      id: uid(), title: title, done: false,
+      createdAt: Date.now(), dueDate: null,
+      priority: "med", notes: "", notesCollapsed: false
+    });
+    save(); render();
+  }
+  function renameTask(secId, taskId, title) {
+    const t = findTask(secId, taskId);
+    if (!t) return;
+    title = (title || "").trim();
+    if (title) { t.title = title; save(); }
+    render();
+  }
+  function deleteTask(secId, taskId) {
+    const s = findSection(secId);
+    if (!s) return;
+    if (!confirm(t("confirmDeleteTask"))) return;
+    s.tasks = s.tasks.filter(t => t.id !== taskId);
+    save(); render();
+  }
+  function toggleDone(secId, taskId) {
+    const t = findTask(secId, taskId);
+    if (!t) return;
+    t.done = !t.done; save(); render();
+  }
+  function cyclePriority(secId, taskId) {
+    const t = findTask(secId, taskId);
+    if (!t) return;
+    const order = ["low", "med", "high"];
+    t.priority = order[(order.indexOf(t.priority) + 1) % order.length];
+    save(); render();
+  }
+  function setNotes(secId, taskId, notes) {
+    const t = findTask(secId, taskId);
+    if (!t) return;
+    t.notes = notes; save(); render();
+  }
+  function toggleNotes(secId, taskId) {
+    const t = findTask(secId, taskId);
+    if (!t) return;
+    t.notesCollapsed = !t.notesCollapsed; save(); render();
+  }
+  function setDueDate(secId, taskId, iso) {
+    const t = findTask(secId, taskId);
+    if (!t) return;
+    t.dueDate = iso || null; save(); render();
+  }
+
+  // ---------- Rendering ----------
+  const sectionsEl = document.getElementById("sections");
+  const emptyEl = document.getElementById("emptyState");
+
+  function render() {
+    applyTheme();
+    if (state.sections.length === 0) {
+      sectionsEl.innerHTML = "";
+      emptyEl.style.display = "block";
+      return;
+    }
+    emptyEl.style.display = "none";
+    sectionsEl.innerHTML = state.sections.map(renderSection).join("");
+  }
+
+  function renderSection(s) {
+    const openCount = s.tasks.filter(task => !task.done).length;
+    const tasksHtml = s.tasks.length
+      ? s.tasks.map(task => renderTask(s.id, task)).join("")
+      : '<div class="empty" style="padding:18px;">' + escapeHtml(t("emptyNoTasks")) + '</div>';
+    const delTitle = t("deleteSectionTitle");
+    return (
+      '<div class="section' + (s.collapsed ? " collapsed" : "") + '" data-sec="' + s.id + '">' +
+        '<div class="section-head" data-action="toggle">' +
+          '<span class="chevron">▼</span>' +
+          '<span class="section-title" data-action="edit-section">' + escapeHtml(s.title) + '</span>' +
+          '<span class="count-badge">' + openCount + "/" + s.tasks.length + '</span>' +
+          '<button class="icon-btn" data-action="delete-section" title="' + escapeHtml(delTitle) + '" aria-label="' + escapeHtml(delTitle) + '">🗑</button>' +
+        '</div>' +
+        '<div class="section-body">' +
+          tasksHtml +
+          '<div class="add-task-row">' +
+            '<input type="text" placeholder="' + escapeHtml(t("addTaskPlaceholder")) + '" maxlength="160" data-add-task>' +
+            '<button class="btn" data-action="add-task">' + escapeHtml(t("addTaskBtn")) + '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderTask(secId, task) {
+    const dueTitle = t("clickDueDate");
+    const due = task.dueDate
+      ? '<span class="due-chip' + (isOverdue(task.dueDate) && !task.done ? " overdue" : "") + '" data-action="due-date" title="' + escapeHtml(dueTitle) + '">' + escapeHtml(t("dueLabel")) + escapeHtml(fmtDue(task.dueDate)) + '</span>'
+      : '<span class="due-chip" data-action="due-date" title="' + escapeHtml(dueTitle) + '">' + escapeHtml(t("duePlaceholder")) + '</span>';
+    const hasNotes = !!(task.notes && task.notes.length);
+    const collapsed = !!task.notesCollapsed;
+    // Only show a collapse chevron when there are notes to hide.
+    const notesLabel = escapeHtml(collapsed ? t("showNotes") : t("hideNotes"));
+    const notesToggle = hasNotes
+      ? '<button class="notes-toggle" data-action="toggle-notes" title="' + notesLabel + '" aria-label="' + notesLabel + '">' + (collapsed ? "▸" : "▾") + '</button>'
+      : "";
+    const delTaskTitle = escapeHtml(t("deleteTaskTitle"));
+    return (
+      '<div class="task' + (task.done ? " done" : "") + (collapsed && hasNotes ? " notes-collapsed" : "") + '" data-sec="' + secId + '" data-task="' + task.id + '">' +
+        '<input type="checkbox"' + (task.done ? " checked" : "") + ' data-action="toggle-done">' +
+        '<div class="task-main">' +
+          '<div class="task-row1">' +
+            '<span class="task-title" data-action="edit-task">' + escapeHtml(task.title) + '</span>' +
+            '<button class="priority ' + escapeHtml(task.priority) + '" data-action="priority" title="' + escapeHtml(t("cyclePriority")) + '">' + escapeHtml(task.priority) + '</button>' +
+            '<span class="created-chip" title="' + escapeHtml(t("createdWhen")) + '">' + escapeHtml(t("createdLabel")) + escapeHtml(fmtDate(task.createdAt)) + '</span>' +
+            due +
+            notesToggle +
+          '</div>' +
+          '<div class="notes' + (collapsed && hasNotes ? " hidden" : "") + '" data-action="edit-notes">' + escapeHtml(task.notes) + '</div>' +
+        '</div>' +
+        '<button class="delete" data-action="delete-task" title="' + delTaskTitle + '" aria-label="' + delTaskTitle + '">✕</button>' +
+      '</div>'
+    );
+  }
+
+  // ---------- Inline editing ----------
+  function startEdit(el, initialText, onCommit, opts) {
+    opts = opts || {};
+    const input = document.createElement(opts.multiline ? "textarea" : "input");
+    input.className = opts.multiline ? "edit-area" : "edit-input";
+    if (!opts.multiline) input.type = "text";
+    input.value = initialText;
+    if (opts.maxlength) input.maxLength = opts.maxlength;
+    el.replaceWith(input);
+    input.focus();
+    input.select();
+    let committed = false;
+    const commit = () => {
+      if (committed) return; committed = true;
+      onCommit(input.value);
+    };
+    const cancel = () => {
+      if (committed) return; committed = true;
+      render();
+    };
+    input.addEventListener("blur", commit);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !opts.multiline) { e.preventDefault(); input.blur(); }
+      else if (e.key === "Enter" && opts.multiline && (e.ctrlKey || e.metaKey)) { e.preventDefault(); input.blur(); }
+      else if (e.key === "Escape") { e.preventDefault(); cancel(); }
+    });
+  }
+
+  // ---------- Event delegation ----------
+  sectionsEl.addEventListener("click", (e) => {
+    const taskEl = e.target.closest(".task");
+    const secEl = e.target.closest(".section");
+    const secId = secEl ? secEl.getAttribute("data-sec") : null;
+
+    const actionEl = e.target.closest("[data-action]");
+    if (!actionEl) return;
+    const action = actionEl.getAttribute("data-action");
+
+    if (action === "toggle") {
+      // don't collapse when clicking interactive bits in head
+      if (e.target.closest(".icon-btn")) return;
+      toggleCollapse(secId);
+      return;
+    }
+    if (action === "delete-section") { deleteSection(secId); return; }
+    if (action === "add-task") {
+      const input = secEl.querySelector("[data-add-task]");
+      addTask(secId, input.value); return;
+    }
+    if (action === "edit-section") {
+      const s = findSection(secId);
+      startEdit(actionEl, s.title, (v) => renameSection(secId, v), { maxlength: 80 });
+      return;
+    }
+
+    if (taskEl) {
+      const taskId = taskEl.getAttribute("data-task");
+      if (action === "toggle-done") { toggleDone(secId, taskId); return; }
+      if (action === "delete-task") { deleteTask(secId, taskId); return; }
+      if (action === "priority") { cyclePriority(secId, taskId); return; }
+      if (action === "edit-task") {
+        const t = findTask(secId, taskId);
+        startEdit(actionEl, t.title, (v) => renameTask(secId, taskId, v), { maxlength: 160 });
+        return;
+      }
+      if (action === "edit-notes") {
+        const t = findTask(secId, taskId);
+        startEdit(actionEl, t.notes, (v) => setNotes(secId, taskId, v), { multiline: true });
+        return;
+      }
+      if (action === "due-date") { openDueDatePicker(secId, taskId, actionEl); return; }
+      if (action === "toggle-notes") { toggleNotes(secId, taskId); return; }
+    }
+  });
+
+  sectionsEl.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const input = e.target.closest("[data-add-task]");
+    if (!input) return;
+    e.preventDefault();
+    const secEl = input.closest(".section");
+    addTask(secEl.getAttribute("data-sec"), input.value);
+  });
+
+  // hidden date picker
+  function openDueDatePicker(secId, taskId, anchor) {
+    const t = findTask(secId, taskId);
+    if (!t) return;
+    const picker = document.createElement("input");
+    picker.type = "date";
+    picker.className = "edit-input";
+    picker.style.position = "absolute";
+    picker.value = t.dueDate || "";
+    const rect = anchor.getBoundingClientRect();
+    picker.style.left = rect.left + "px";
+    picker.style.top = rect.bottom + window.scrollY + 4 + "px";
+    picker.style.zIndex = "50";
+    document.body.appendChild(picker);
+    picker.showPicker ? picker.showPicker() : picker.focus();
+    const close = () => { setTimeout(() => { picker.remove(); }, 100); };
+    picker.addEventListener("change", () => {
+      setDueDate(secId, taskId, picker.value);
+      picker.remove();
+    });
+    picker.addEventListener("blur", close);
+    picker.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { e.preventDefault(); picker.remove(); }
+    });
+  }
+
+  // ---------- Top controls ----------
+  document.getElementById("addSectionBtn").addEventListener("click", () => {
+    const input = document.getElementById("newSection");
+    addSection(input.value);
+    input.value = ""; input.focus();
+  });
+  document.getElementById("newSection").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); document.getElementById("addSectionBtn").click(); }
+  });
+  document.getElementById("themeToggle").addEventListener("click", toggleTheme);
+  document.getElementById("langToggle").addEventListener("click", toggleLang);
+  document.getElementById("exportBtn").addEventListener("click", exportData);
+  document.getElementById("importBtn").addEventListener("click", () => {
+    document.getElementById("importFile").click();
+  });
+  document.getElementById("importFile").addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) importData(file);
+    e.target.value = ""; // allow re-importing the same file later
+  });
+
+  // ---------- Init ----------
+  load();
+  applyLang();
+  render();
+})();
+</script>
+</body>
+</html>

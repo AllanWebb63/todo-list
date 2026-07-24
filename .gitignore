@@ -1,0 +1,21 @@
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# Editor swap/backup files
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Logs
+*.log
+
+# Local agent / workspace config
+.zcode/
+
+# Test artifacts (GUI test screenshots)
+gui-test-screenshots/
